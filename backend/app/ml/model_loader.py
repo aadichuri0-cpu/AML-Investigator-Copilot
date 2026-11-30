@@ -2,11 +2,14 @@
 from pathlib import Path
 import joblib
 
+from functools import lru_cache
+
 
 # Find the saved model file
 MODEL_PATH = Path(__file__).resolve().parent / "artifacts" / "aml_model.joblib"
 
 
+@lru_cache(maxsize=1)
 def load_model():
 
     # Load the saved artifact

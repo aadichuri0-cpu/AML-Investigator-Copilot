@@ -6,6 +6,8 @@ from pathlib import Path
 import os
 import psutil
 
+import pandas as pd
+
 
 def create_transaction_features(df):
     """
@@ -55,6 +57,77 @@ def create_transaction_features(df):
 
 
     return df
+
+
+def prepare_inference_features(df):
+    """
+    Prepare raw uploaded transactions for ML inference.
+    """
+
+    df = df.copy()
+
+    required_columns = [
+        "timestamp",
+        "from_bank",
+        "from_country",
+        "to_bank",
+        "to_country",
+        "amount_received",
+        "receiving_currency",
+        "amount_paid",
+        "payment_currency",
+        "payment_format",
+    ]
+
+    # Check required raw columns
+    missing_columns = [
+        column
+        for column in required_columns
+        if column not in df.columns
+    ]
+
+    if missing_columns:
+        raise ValueError(
+            f"Missing required CSV columns: {missing_columns}"
+        )
+
+    if df.empty:
+        raise ValueError("Uploaded CSV contains no transactions.")
+
+    # Convert timestamp into datetime
+    df["timestamp"] = pd.to_datetime(
+        df["timestamp"],
+        errors="coerce",
+        utc=True
+    )
+
+    if df["timestamp"].isna().any():
+        raise ValueError("CSV contains invalid timestamps.")
+
+    # Generate model features
+    df["transaction_day"] = df["timestamp"].dt.day_of_week
+
+    df["is_cross_border"] = (
+        df["from_country"] != df["to_country"]
+    )
+
+    # Select exactly the 11 features required by our model
+    model_features = [
+        "from_bank",
+        "from_country",
+        "to_bank",
+        "to_country",
+        "receiving_currency",
+        "payment_currency",
+        "payment_format",
+        "amount_received",
+        "amount_paid",
+        "transaction_day",
+        "is_cross_border",
+    ]
+
+    return df[model_features]
+
 
 def validate_features(df):
     """
