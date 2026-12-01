@@ -1,4 +1,28 @@
+
+# API and backend
 fastapi
+uvicorn
+pydantic
+python-multipart
+
+# Data processing and machine learning
 pandas
+numpy
+scikit-learn
+joblib
 datasets
 requests
+
+# RAG and document processing
+pypdf
+python-docx
+langchain-text-splitters
+sentence-transformers
+qdrant-client
+rank-bm25
+
+# Testing
+pytest
+
+openai
+python-dotenv

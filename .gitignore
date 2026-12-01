@@ -1,4 +1,3 @@
-
 # Python virtual environment
 .venv/
 
@@ -11,6 +10,12 @@ __pycache__/
 
 # macOS files
 .DS_Store
+
+# IDE settings
+.vscode/
+
+# Local databases
+data/qdrant/
 
 # Raw and processed datasets
 data/raw/*
