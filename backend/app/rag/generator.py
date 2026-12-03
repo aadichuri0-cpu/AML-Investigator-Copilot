@@ -4,7 +4,7 @@ from functools import lru_cache
 
 from dotenv import load_dotenv
 from openai import AsyncOpenAI
-
+import re
 
 # Load environment variables from .env
 load_dotenv()
@@ -145,9 +145,27 @@ Include source citations in your answer.
         temperature=0.2
     )
 
+    
     answer = response.choices[0].message.content
+
+    # Find all source IDs cited by Gemini
+    cited_source_ids = {
+        int(source_id)
+        for source_id in re.findall(
+            r"\[SOURCE\s+(\d+)\]",
+            answer
+        )
+    }
+
+    # Keep only the sources cited in the answer
+    cited_sources = [
+        source
+        for source in sources
+        if source["source_id"] in cited_source_ids
+    ]
 
     return {
         "answer": answer,
-        "sources": sources
+        "sources": cited_sources
     }
+

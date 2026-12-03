@@ -1,30 +1,38 @@
-
-from fastapi import FastAPI, HTTPException
+from fastapi import (
+    FastAPI,
+    HTTPException,
+    Request,
+    UploadFile,
+    File
+)
 
 from backend.app.api.schemas import (
     TransactionRequest,
     BatchTransactionRequest,
+    RagQuestionRequest
 )
 
 from backend.app.ml.predict import (
     predict_transaction,
-    predict_transactions,
+    predict_transactions
 )
-
-import pandas as pd
-
-from io import BytesIO
-from fastapi import UploadFile, File
 
 from backend.app.services.feature_engineering import (
     prepare_inference_features
 )
 
+from backend.app.rag.lifecycle import lifespan
+from backend.app.rag.hybrid_search import hybrid_search
+from backend.app.rag.generator import generate_answer
+
+import pandas as pd
+from io import BytesIO
 
 app = FastAPI(
     title="AML Investigator Copilot",
     description="AI-assisted financial crime investigation platform",
-    version="0.1.0"
+    version="0.1.0",
+    lifespan=lifespan
 )
 
 
@@ -116,3 +124,48 @@ async def predict_csv(file: UploadFile = File(...)):
 
     finally:
         await file.close()
+
+
+
+@app.post("/rag/ask")
+async def ask_rag(
+    payload: RagQuestionRequest,
+    request: Request
+):
+    try:
+        # Step 1: Retrieve relevant document chunks
+        retrieved_chunks = hybrid_search(
+            question=payload.question,
+            bm25=request.app.state.bm25,
+            all_chunks=request.app.state.all_chunks,
+            limit=payload.limit,
+            client=request.app.state.qdrant_client
+        )
+
+        # Step 2: Generate an answer using Gemini
+        result = await generate_answer(
+            question=payload.question,
+            retrieved_chunks=retrieved_chunks
+        )
+
+        # Step 3: Return the answer and its sources
+        return {
+            "question": payload.question,
+            "answer": result["answer"],
+            "sources": result["sources"],
+            "retrieved_chunks": len(retrieved_chunks)
+        }
+
+    except ValueError as error:
+        raise HTTPException(
+            status_code=422,
+            detail=str(error)
+        )
+
+    except Exception as error:
+        print(f"RAG endpoint error: {error}")
+        raise HTTPException(
+            status_code=500,
+            detail="An error occurred while processing the RAG question."
+        )
+

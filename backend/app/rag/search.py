@@ -1,9 +1,6 @@
 
 from backend.app.rag.embeddings import generate_embeddings
-from backend.app.rag.vector_store import (
-    get_qdrant_client,
-    COLLECTION_NAME
-)
+from backend.app.rag.vector_store import COLLECTION_NAME, get_qdrant_client
 
 
 def search_documents(
@@ -13,19 +10,19 @@ def search_documents(
 ):
     """
     Search Qdrant for semantically relevant document chunks.
-
-    If a client is supplied, reuse it.
-    Otherwise, create a temporary client for standalone use.
+    Reuse an existing client when one is supplied.
     """
 
     if not question.strip():
         raise ValueError("Question cannot be empty.")
 
+    # Convert the investigator's question into an embedding.
     query_vector = generate_embeddings([question])[0]
 
-    # Reuse the supplied client, or create one for standalone searches.
+    # Check whether we received an existing Qdrant client.
     owns_client = client is None
 
+    # Create a client only if nobody supplied one.
     if owns_client:
         client = get_qdrant_client()
 
@@ -53,6 +50,6 @@ def search_documents(
         return results
 
     finally:
-        # Only close clients that this function created.
+        # Close only clients created inside this function.
         if owns_client:
             client.close()

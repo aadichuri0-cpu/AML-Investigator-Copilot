@@ -1,6 +1,5 @@
 
-from pydantic import BaseModel, ConfigDict
-
+from pydantic import BaseModel, ConfigDict, Field
 
 class TransactionRequest(BaseModel):
 
@@ -25,3 +24,20 @@ class TransactionRequest(BaseModel):
 class BatchTransactionRequest(BaseModel):
 
     transactions: list[TransactionRequest]
+
+
+class RagQuestionRequest(BaseModel):
+
+    model_config = ConfigDict(extra="forbid")
+
+    question: str = Field(
+        min_length=3,
+        description="The AML-related question asked by the user."
+    )
+
+    limit: int = Field(
+        default=5,
+        ge=1,
+        le=10,
+        description="Number of relevant document chunks to retrieve."
+    )

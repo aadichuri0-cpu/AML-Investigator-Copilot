@@ -52,32 +52,75 @@ def reciprocal_rank_fusion(
 
 
 
-def hybrid_search(question: str,bm25,all_chunks, limit: int = 5):
-    """
-    Retrieve documents using BM25 and vector search,
-    then combine their rankings using RRF.
-    """
 
-    # Step 2: Run keyword search
+def hybrid_search(question: str, bm25, all_chunks, limit: int = 5, client=None):
+
+    print(f"\n\n{'=' * 70}")
+    print(f"QUESTION: {question}")
+    print(f"{'=' * 70}")
+
+    # Step 1: Keyword search
     bm25_results = search_bm25(
         question,
         bm25,
         all_chunks,
-        limit=limit
+        limit=20
     )
 
-    # Step 3: Run semantic vector search
+    # Step 2: Semantic search
     vector_results = search_documents(
         question,
-        limit=limit
+        limit=20,
+        client=client
     )
 
-    # Step 4: Combine both rankings
+    # Step 3: Print BM25 results
+    print("\n========== BM25 RESULTS ==========")
+
+    for rank, chunk in enumerate(bm25_results, start=1):
+        print(f"Rank: {rank}")
+        print(f"Page: {chunk['page_number']}")
+        print(f"Chunk ID: {chunk['chunk_id']}")
+        print(f"Text: {chunk['text'][:200]}")
+        print("--------------------------------")
+
+    # Step 4: Print vector results
+    print("\n========== VECTOR RESULTS ==========")
+
+    for rank, chunk in enumerate(vector_results, start=1):
+        print(f"Rank: {rank}")
+        print(f"Page: {chunk['page_number']}")
+        print(f"Chunk ID: {chunk['chunk_id']}")
+        print(f"Vector Score: {chunk['score']:.4f}")
+        print(f"Text: {chunk['text'][:200]}")
+        print("--------------------------------")
+
+    # Step 5: Combine both rankings
     hybrid_results = reciprocal_rank_fusion(
         bm25_results,
         vector_results,
         limit=limit
     )
+
+    print("\nPAGE 67 DEBUG")
+
+    for chunk in bm25_results:
+        if chunk["page_number"] == 67:
+            print("BM25:", chunk["chunk_id"])
+
+    for chunk in vector_results:
+        if chunk["page_number"] == 67:
+            print("VECTOR:", chunk["chunk_id"])
+
+    # Step 6: Print final RRF results
+    print("\n========== FINAL RRF RESULTS ==========")
+
+    for rank, chunk in enumerate(hybrid_results, start=1):
+        print(f"Rank: {rank}")
+        print(f"Page: {chunk['page_number']}")
+        print(f"RRF Score: {chunk['rrf_score']:.6f}")
+        print(f"Chunk ID: {chunk['chunk_id']}")
+        print("--------------------------------")
 
     return hybrid_results
 
