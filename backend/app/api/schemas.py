@@ -1,9 +1,12 @@
 
 from pydantic import BaseModel, ConfigDict, Field
+from typing import Literal
 
 class TransactionRequest(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
+
+    timestamp: str
 
     from_bank: str
     from_country: str
@@ -16,10 +19,6 @@ class TransactionRequest(BaseModel):
 
     amount_received: float
     amount_paid: float
-    transaction_day: float
-
-    is_cross_border: bool
-
 
 class BatchTransactionRequest(BaseModel):
 
@@ -40,4 +39,21 @@ class RagQuestionRequest(BaseModel):
         ge=1,
         le=10,
         description="Number of relevant document chunks to retrieve."
+    )
+
+
+class InvestigationReviewRequest(BaseModel):
+
+    model_config = ConfigDict(extra="forbid")
+
+    review_status: Literal[
+        "Pending",
+        "Approved",
+        "Escalated"
+    ]
+
+    review_notes: str | None = Field(
+        default=None,
+        max_length=5000,
+        description="Investigator's review notes."
     )
